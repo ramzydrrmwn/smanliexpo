@@ -1,8 +1,9 @@
 /* =========================================================
    hero-slider.js
    Slideshow otomatis untuk bagian paling atas homepage.
-   Tambah/kurangi foto cukup dengan menambah/menghapus blok
-   <div class="hero__slide">...</div> di index.html — dot navigasi
+   Setiap .hero__slide memiliki foto, judul, deskripsi, dan tombolnya sendiri.
+   Tambah/kurangi slide cukup dengan duplikasi/hapus blok
+   <div class="hero__slide">...</div> di index.html — progress bar
    di bawah akan otomatis menyesuaikan jumlahnya.
    ========================================================= */
 
@@ -18,10 +19,13 @@
 
   let current = Math.max(0, slides.findIndex(s => s.classList.contains('is-active')));
   if (current === -1) current = 0;
-  const AUTOPLAY_MS = 6000;
+  const AUTOPLAY_MS = 7000;
   let timer = null;
+  let isPaused = false;
+  let slideStartTime = 0;
+  let remainingMs = AUTOPLAY_MS;
 
-  // Build dots to match the number of slides found
+  // Bangun progress bar dots sesuai jumlah slide
   let dots = [];
   if (dotsWrap){
     dotsWrap.innerHTML = '';
@@ -29,7 +33,7 @@
       const b = document.createElement('button');
       b.className = 'hero__dot';
       b.type = 'button';
-      b.setAttribute('aria-label', `Ke foto ${i + 1}`);
+      b.setAttribute('aria-label', `Ke slide ${i + 1}`);
       b.addEventListener('click', () => goTo(i));
       dotsWrap.appendChild(b);
       return b;
@@ -37,30 +41,94 @@
   }
 
   function render(){
-    slides.forEach((s, i) => s.classList.toggle('is-active', i === current));
-    dots.forEach((d, i) => d.classList.toggle('is-active', i === current));
+    slides.forEach((s, i) => {
+      const active = i === current;
+      s.classList.toggle('is-active', active);
+      s.setAttribute('aria-hidden', String(!active));
+    });
+
+    dots.forEach((d, i) => {
+      d.classList.remove('is-active');
+      if (i === current){
+        // Trigger reflow supaya animasi progress bar mulai dari 0 lagi
+        void d.offsetWidth;
+        d.classList.add('is-active');
+      }
+      d.setAttribute('aria-current', i === current ? 'true' : 'false');
+    });
+  }
+
+  function stopAutoplay(){
+    if (timer){
+      clearTimeout(timer);
+      timer = null;
+    }
+  }
+
+  function startAutoplay(resetRemaining){
+    stopAutoplay();
+    if (resetRemaining) remainingMs = AUTOPLAY_MS;
+    if (slides.length <= 1 || isPaused) return;
+    slideStartTime = Date.now();
+    timer = setTimeout(next, remainingMs);
   }
 
   function goTo(index){
     current = (index + slides.length) % slides.length;
     render();
-    restart();
+    startAutoplay(true);
   }
 
   function next(){ goTo(current + 1); }
   function prev(){ goTo(current - 1); }
 
-  function restart(){
-    if (timer) clearInterval(timer);
-    timer = setInterval(next, AUTOPLAY_MS);
-  }
-
   if (prevBtn) prevBtn.addEventListener('click', prev);
   if (nextBtn) nextBtn.addEventListener('click', next);
 
-  hero.addEventListener('mouseenter', () => timer && clearInterval(timer));
-  hero.addEventListener('mouseleave', restart);
+  // Jeda autoplay & animasi progress saat mouse berada di atas hero
+  hero.addEventListener('mouseenter', () => {
+    if (isPaused) return;
+    isPaused = true;
+    hero.classList.add('is-paused');
+    if (slideStartTime){
+      remainingMs = Math.max(200, remainingMs - (Date.now() - slideStartTime));
+    }
+    stopAutoplay();
+  });
+
+  hero.addEventListener('mouseleave', () => {
+    if (!isPaused) return;
+    isPaused = false;
+    hero.classList.remove('is-paused');
+    startAutoplay(false);
+  });
+
+  // Dukungan geser (swipe) di layar sentuh
+  let touchStartX = 0;
+  let touchStartY = 0;
+  hero.addEventListener('touchstart', (e) => {
+    const t = e.changedTouches[0];
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+  }, { passive: true });
+
+  hero.addEventListener('touchend', (e) => {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)){
+      if (dx < 0) next();
+      else prev();
+    }
+  }, { passive: true });
+
+  // Dukungan tombol panah keyboard saat hero sedang fokus
+  hero.setAttribute('tabindex', '-1');
+  hero.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') next();
+    else if (e.key === 'ArrowLeft') prev();
+  });
 
   render();
-  if (slides.length > 1) restart();
+  startAutoplay(true);
 })();
