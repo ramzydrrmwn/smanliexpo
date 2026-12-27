@@ -170,12 +170,9 @@
   box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.35);
 }
 
-.update-card__badge--red{
-  background: var(--pf-red);
-}
-
+.update-card__badge--red,
 .update-card__badge--green{
-  background: var(--pf-green);
+  background: var(--pf-blue);
 }
 
 .update-card__body{
@@ -214,12 +211,9 @@
   transition: color .25s var(--ease);
 }
 
-.update-card:hover .update-card__title{
-  color: var(--pf-blue);
-}
-
+.update-card:hover .update-card__title,
 .update-card--lomba:hover .update-card__title{
-  color: var(--pf-red);
+  color: var(--pf-blue);
 }
 
 .update-card__excerpt{
@@ -252,8 +246,9 @@
   transition: color .25s var(--ease), gap .25s var(--ease);
 }
 
+.update-card__link,
 .update-card--lomba .update-card__link{
-  color: var(--pf-red);
+  color: var(--pf-blue);
 }
 
 .update-card__link svg{
@@ -262,12 +257,9 @@
   transition: transform .25s var(--ease);
 }
 
-.update-card__link:hover{
-  color: var(--pf-blue-dark);
-}
-
+.update-card__link:hover,
 .update-card--lomba .update-card__link:hover{
-  color: var(--pf-red-dark);
+  color: var(--pf-blue-dark);
 }
 
 .update-card__link:hover svg{
